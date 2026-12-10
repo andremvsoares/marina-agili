@@ -133,6 +133,12 @@ try {
     const cr = await db.collection("movimentocreditos").deleteMany({ _demo: true });
     if (cr.deletedCount) console.log(`   ${cr.deletedCount} crédito(s) de demonstração`);
 
+    const msg = await db.collection("mensagens").deleteMany({ _demo: true });
+    if (msg.deletedCount) console.log(`   ${msg.deletedCount} mensagem(ns) de conversa`);
+
+    const cnv = await db.collection("conversas").deleteMany({ _demo: true });
+    if (cnv.deletedCount) console.log(`   ${cnv.deletedCount} conversa(s) de demonstração`);
+
     process.exit(0);
   }
 
@@ -685,6 +691,97 @@ try {
     semPagamento++;
   }
 
+  // ==================== CONVERSAS (caixa de entrada) ====================
+  const roteiros = [
+    {
+      cliente: clientes[1],
+      naoLidas: 2,
+      mensagens: [
+        ["cliente", "oi, tudo bem?"],
+        ["bot", "Oi! 👋 Aqui é o atendimento da Marina Agili Clinic Beauty. Posso cuidar do seu agendamento agora mesmo."],
+        ["cliente", "queria remarcar minha limpeza de pele pra sexta"],
+        ["cliente", "tem horário de manhã?"]
+      ]
+    },
+    {
+      cliente: clientes[4],
+      naoLidas: 0,
+      mensagens: [
+        ["cliente", "bom dia! vocês fazem design de sobrancelha?"],
+        ["bot", "Fazemos sim! 💛 Escolha o serviço que você quer fazer."],
+        ["cliente", "design de sobrancelha"],
+        ["bot", "Perfeito! Agora escolha o dia."],
+        ["cliente", "sexta"],
+        ["bot", "Prontinho! ✅ Design de Sobrancelha, sex às 10:00."]
+      ]
+    },
+    {
+      cliente: clientes[8],
+      naoLidas: 1,
+      mensagens: [
+        ["cliente", "oi, consigo um horário hoje?"],
+        ["bot", "Hoje não tenho vaga, mas tenho amanhã às 14h e 16h. Quer alguma delas?"],
+        ["cliente", "consegue me encaixar mesmo assim? é urgente"]
+      ]
+    },
+    {
+      cliente: clientes[12],
+      naoLidas: 0,
+      mensagens: [
+        ["cliente", "adorei o brow lamination! 😍"],
+        ["marina", "Que bom, amiga! Ficou lindo em você 💛"],
+        ["cliente", "volto mês que vem"]
+      ]
+    },
+    {
+      cliente: clientes[18],
+      naoLidas: 3,
+      mensagens: [
+        ["cliente", "oi, qual o valor da henna?"],
+        ["bot", "A henna custa R$ 50. Quer agendar?"],
+        ["cliente", "quero"],
+        ["cliente", "pode ser sábado?"],
+        ["cliente", "e aceita pix?"]
+      ]
+    }
+  ];
+
+  let conversasCriadas = 0;
+
+  for (const roteiro of roteiros) {
+    if (!roteiro.cliente) continue;
+
+    const telefone = roteiro.cliente.whatsapp;
+
+    await db.collection("conversas").deleteOne({ telefone });
+    await db.collection("mensagens").deleteMany({ telefone });
+
+    const base = Date.now() - 1000 * 60 * 60 * 6;
+
+    await db.collection("conversas").insertOne({
+      telefone,
+      estado: "inicio",
+      dados: {},
+      pausadaAte: null,
+      naoLidas: roteiro.naoLidas,
+      atualizadoEm: new Date(),
+      _demo: true
+    });
+
+    const mensagens = roteiro.mensagens.map(([autor, texto], i) => ({
+      telefone,
+      direcao: autor === "cliente" ? "entrada" : "saida",
+      autor,
+      texto,
+      tipo: "text",
+      em: new Date(base + i * 1000 * 90),
+      _demo: true
+    }));
+
+    await db.collection("mensagens").insertMany(mensagens);
+    conversasCriadas++;
+  }
+
   // ==================== RESUMO ====================
   const totalAg = agendamentos.length;
   const porStatus = {
@@ -704,7 +801,7 @@ try {
   console.log("   2 dias bloqueados");
   console.log(`   ${fixasCriadas} despesas fixas | ${cartoesCriados.length} cartões | ${comprasCriadas} compras parceladas | ${avulsasCriadas} avulsas`);
   console.log(`   ${creditosCriados} clientes com crédito (1 atendimento pago com crédito)`);
-  console.log(`   ${semPagamento} atendimentos concluídos sem pagamento registrado`);
+  console.log(`   ${conversasCriadas} conversas na caixa de entrada`);  console.log(`   ${semPagamento} atendimentos concluídos sem pagamento registrado`);
   console.log("\nPara apagar: node scripts/seed.mjs --limpar");
 } catch (err) {
   console.error("❌ Erro:", err.message);
