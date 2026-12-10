@@ -163,6 +163,33 @@ reteste depois disso, antes de descartar de vez.
 Se a verificação for **recusada** citando documentos: refazer com "Ponto comercial = Brazil" e anexar
 o cartão CNPJ em PDF.
 
+## Coexistência: bloqueio da Meta no número (09/12/2026)
+
+Tentamos a coexistência pelo Gupshup (app `marinagili`, Customer ID 4000390273). O fluxo chega
+até o seletor de telefone do Embedded Signup da Meta, onde o número da Marina aparece como
+**"Não qualificado"** e não pode ser selecionado.
+
+**Descartado por teste:**
+
+| Hipótese | Resultado |
+|---|---|
+| App não é WhatsApp Business | é Business, confirmado |
+| Forma de pagamento no app | Pix removido — não mudou |
+| Portfólio diferente | Página vinculada ao portfólio "Marina Agili" — não mudou |
+| Número já usado em API | nunca foi usado |
+| Coexistência desligada no Gupshup | docs: "no enablement required" |
+
+**Conclusão:** é critério interno da Meta ("Phone number not eligible for Co-existence", listado
+como known issue na doc do Gupshup). **Trocar de BSP não resolve** — o bloqueio é no Embedded
+Signup da Meta, não no Gupshup.
+
+**Aberto:** ticket no Gupshup pedindo revisão da elegibilidade do número.
+
+**Alternativas, se a Meta recusar:**
+1. Registrar o número direto na Cloud API (não-coexistência) — **a Marina perde o uso do app**
+2. Número novo (chip) — descartado, ela não pode adquirir
+3. Continuar só com o site + painel (sem bot no WhatsApp)
+
 ## Pendências (na ordem que faz sentido)
 
 | # | O que falta | Depende de |
