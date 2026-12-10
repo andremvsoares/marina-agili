@@ -190,6 +190,20 @@ Signup da Meta, não no Gupshup.
 2. Número novo (chip) — descartado, ela não pode adquirir
 3. Continuar só com o site + painel (sem bot no WhatsApp)
 
+## Caixa de entrada (09/12/2026)
+
+Nova aba **Conversas** no painel: lista de conversas com última mensagem e não lidas, histórico
+completo e campo para responder. Responder pelo painel **pausa o bot** naquela conversa por 12h
+(mesmo comportamento de quando a Marina responde pelo app).
+
+Backend: `models/Mensagem.js`, `services/conversas.js`, `routes/conversas.js`.
+O webhook grava toda mensagem recebida (e os ecos do app, na coexistência); os envios do bot e
+do painel também ficam registrados.
+
+**Por que existe:** torna a migração do número uma opção viável. Se a coexistência não for
+liberada pela Meta, migrar o número mantém o número da Marina (as clientes não percebem) e ela
+atende pela caixa de entrada em vez do celular.
+
 ## Pendências (na ordem que faz sentido)
 
 | # | O que falta | Depende de |
