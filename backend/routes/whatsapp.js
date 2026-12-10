@@ -8,6 +8,7 @@ import express from "express";
 import crypto from "node:crypto";
 import WebhookEvento from "../models/WebhookEvento.js";
 import { pareceGupshup, converterGupshup } from "../services/gupshup.js";
+import { registrarEntrada, registrarSaida } from "../services/conversas.js";
 import { TEXTOS as T } from "../textos.js";
 import {
   listarServicos,
@@ -183,6 +184,11 @@ async function tratarPayload(corpo) {
         const para = eco?.to;
         if (para) {
           await pausarBot(para, 12);
+          await registrarSaida({
+            telefone: para,
+            texto: eco?.text?.body || "(mensagem enviada pelo app)",
+            autor: "marina"
+          }).catch(() => {});
           console.log(`🤝 Marina assumiu a conversa com ${para}; bot pausado por 12h`);
         }
       }
@@ -201,6 +207,22 @@ async function tratarMensagem(msg, contato) {
   const telefone = msg.from;
   if (!telefone) return;
 
+  // Histórico para a caixa de entrada do painel.
+  const idInterativo = msg.interactive?.button_reply?.id || msg.interactive?.list_reply?.id || null;
+  const textoRecebido =
+    msg.text?.body?.trim() ||
+    msg.interactive?.button_reply?.title ||
+    msg.interactive?.list_reply?.title ||
+    (idInterativo ? `[${idInterativo}]` : "") ||
+    `[${msg.type || "mensagem"}]`;
+
+  await registrarEntrada({
+    telefone,
+    texto: textoRecebido,
+    tipo: msg.type || "text",
+    messageId: msg.id
+  }).catch(() => {});
+
   const sessao = await obterSessao(telefone);
 
   if (botPausado(sessao)) {
@@ -208,8 +230,6 @@ async function tratarMensagem(msg, contato) {
     return;
   }
 
-  const idInterativo =
-    msg.interactive?.button_reply?.id || msg.interactive?.list_reply?.id || null;
   const texto = msg.text?.body?.trim() || "";
   const nomePerfil = contato?.profile?.name || null;
 

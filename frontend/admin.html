@@ -791,6 +791,117 @@
       margin-bottom: 10px;
     }
     .tabela-rel { width: 100%; border-collapse: collapse; font-size: 12px; }
+
+    /* ---------- caixa de entrada (conversas) ---------- */
+    .caixa-entrada {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 16px;
+      min-height: 60vh;
+    }
+    .lista-conversas {
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid #EDE4D8;
+      padding: 10px;
+      overflow-y: auto;
+      max-height: 72vh;
+    }
+    .lista-topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px 10px;
+    }
+    .lista-topo h2 { font-size: 15px; color: #4A3B30; margin: 0; }
+    .item-conversa {
+      padding: 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      border-bottom: 1px solid #F5EFE6;
+    }
+    .item-conversa:last-child { border-bottom: none; }
+    .item-conversa:hover { background: #FAF7F2; }
+    .item-conversa.ativa { background: #F5EFE6; }
+    .item-conversa .nome {
+      font-weight: 700;
+      font-size: 13px;
+      color: #4A3B30;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .item-conversa .previa {
+      font-size: 12px;
+      color: #8B6F5C;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .item-conversa .quando { font-size: 11px; color: #A89880; font-weight: 400; white-space: nowrap; }
+    .selo-nao-lidas {
+      background: #8B5A3C;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 1px 7px;
+    }
+
+    .conversa-painel {
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid #EDE4D8;
+      display: flex;
+      flex-direction: column;
+      max-height: 72vh;
+      overflow: hidden;
+    }
+    .conversa-cabecalho {
+      padding: 12px 16px;
+      border-bottom: 1px solid #F0E8DC;
+      font-weight: 700;
+      color: #4A3B30;
+      font-size: 14px;
+    }
+    .conversa-mensagens {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #FCFAF7;
+    }
+    .msg {
+      max-width: 78%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.entrada { align-self: flex-start; background: #F2EAE0; color: #4A3B30; }
+    .msg.saida { align-self: flex-end; background: #8B5A3C; color: #fff; }
+    .msg .hora { display: block; font-size: 10px; opacity: 0.7; margin-top: 4px; }
+    .conversa-enviar {
+      display: flex;
+      gap: 8px;
+      padding: 10px;
+      border-top: 1px solid #F0E8DC;
+      align-items: flex-end;
+    }
+    .conversa-enviar textarea { flex: 1; resize: none; }
+    .conversa-enviar button { white-space: nowrap; }
+
+    @media (max-width: 900px) {
+      .caixa-entrada { grid-template-columns: 1fr; }
+      .lista-conversas { max-height: 32vh; }
+      .conversa-painel { max-height: 55vh; }
+    }
+
     .sub-abas {
       display: flex;
       gap: 8px;
@@ -985,6 +1096,28 @@
       </div>
 
       <!-- ================= SERVIÇOS ================= -->
+      <div id="tab-conversas" class="tab-content" style="display:none;">
+        <div class="caixa-entrada">
+          <div class="lista-conversas">
+            <div class="lista-topo">
+              <h2>Conversas</h2>
+              <button class="mini" onclick="carregarConversas()">↻</button>
+            </div>
+            <div id="conversas-lista"><p class="loading">Carregando...</p></div>
+          </div>
+
+          <div class="conversa-painel">
+            <div id="conversa-cabecalho" class="conversa-cabecalho">Selecione uma conversa</div>
+            <div id="conversa-mensagens" class="conversa-mensagens"></div>
+            <div class="conversa-enviar">
+              <textarea id="conversa-texto" class="input-text" rows="2"
+                        placeholder="Escreva para a cliente..."></textarea>
+              <button class="btn-primary" onclick="enviarResposta()">Enviar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div id="tab-servicos" class="tab-content" style="display:none;">
         <div class="card">
           <h2>Novo serviço</h2>
@@ -1475,11 +1608,11 @@
     const ABAS = [
       { id: "agenda", rotulo: "📅 Agenda", dono: false },
       { id: "agendamentos", rotulo: "📋 Agendamentos", dono: false },
+      { id: "conversas", rotulo: "💬 Conversas", dono: false },
       { id: "servicos", rotulo: "💅 Serviços", dono: true },
       { id: "produtos", rotulo: "🧾 Precificação", dono: true },
       { id: "vendas", rotulo: "🛍️ Produtos", dono: true },
       { id: "clientes", rotulo: "👤 Clientes", dono: true },
-      { id: "produtos", rotulo: "🧴 Produtos", dono: true },
       { id: "relatorios", rotulo: "📈 Relatórios", dono: true },
       { id: "despesas", rotulo: "💸 Despesas", dono: true },
       { id: "horarios", rotulo: "⚙️ Horários", dono: true },
@@ -1507,6 +1640,7 @@
       fecharMenu();
 
       if (nome === "agenda") carregarAgenda();
+      if (nome === "conversas") carregarConversas();
       if (nome === "horarios") carregarConfig();
       if (nome === "usuarios") carregarUsuarios();
       if (nome === "servicos") carregarServicosAdmin();
@@ -1925,6 +2059,134 @@
           .join("");
       } catch {
         lista.innerHTML = '<p class="loading">Erro ao carregar.</p>';
+      }
+    }
+
+    // ============ CONVERSAS (caixa de entrada) ============
+    let conversaAberta = null;
+
+    const escaparHtml = (t) =>
+      String(t || "").replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]));
+
+    function tempoRelativo(iso) {
+      if (!iso) return "";
+      const minutos = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+      if (minutos < 1) return "agora";
+      if (minutos < 60) return `${minutos} min`;
+      const horas = Math.floor(minutos / 60);
+      if (horas < 24) return `${horas}h`;
+      return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+    }
+
+    async function carregarConversas() {
+      const container = document.getElementById("conversas-lista");
+      if (!container) return;
+
+      try {
+        const resp = await fetch(`${API_URL}/api/conversas`, { headers: authHeaders() });
+        if (resp.status === 401) { sair(); return; }
+
+        const dados = await resp.json();
+        const lista = dados.conversas || [];
+
+        if (!lista.length) {
+          container.innerHTML = '<p class="loading">Nenhuma conversa ainda.</p>';
+          return;
+        }
+
+        container.innerHTML = lista
+          .map((c) => {
+            const marca =
+              c.ultima.autor === "bot" ? "🤖 " : c.ultima.autor === "marina" ? "👩 " : "";
+            const previa = escaparHtml(c.ultima.texto).slice(0, 70);
+
+            return `
+            <div class="item-conversa ${c.telefone === conversaAberta ? "ativa" : ""}"
+                 onclick="abrirConversa('${c.telefone}')">
+              <div class="nome">
+                <span>${escaparHtml(c.nome) || c.telefone}</span>
+                <span class="quando">${tempoRelativo(c.ultima.em || c.atualizadoEm)}</span>
+              </div>
+              <div class="previa">
+                ${c.naoLidas ? `<span class="selo-nao-lidas">${c.naoLidas}</span> ` : ""}
+                ${marca}${previa}
+              </div>
+            </div>`;
+          })
+          .join("");
+      } catch {
+        container.innerHTML = '<p class="loading">Erro ao carregar.</p>';
+      }
+    }
+
+    async function abrirConversa(telefone) {
+      conversaAberta = telefone;
+
+      const cabecalho = document.getElementById("conversa-cabecalho");
+      const caixa = document.getElementById("conversa-mensagens");
+      caixa.innerHTML = '<p class="loading">Carregando...</p>';
+
+      try {
+        const resp = await fetch(`${API_URL}/api/conversas/${telefone}`, { headers: authHeaders() });
+        const dados = await resp.json();
+
+        cabecalho.textContent = dados.nome ? `${dados.nome} · ${telefone}` : telefone;
+
+        const mensagens = dados.mensagens || [];
+        caixa.innerHTML = mensagens.length
+          ? mensagens
+              .map((m) => {
+                const marca =
+                  m.autor === "bot" ? "🤖 " : m.autor === "marina" ? "👩 " : "";
+                const hora = new Date(m.em).toLocaleString("pt-BR", {
+                  day: "2-digit",
+                  month: "2-digit",
+                  hour: "2-digit",
+                  minute: "2-digit"
+                });
+
+                return `<div class="msg ${m.direcao}">${escaparHtml(m.texto)}<span class="hora">${marca}${hora}</span></div>`;
+              })
+              .join("")
+          : '<p class="loading">Sem mensagens nesta conversa.</p>';
+
+        caixa.scrollTop = caixa.scrollHeight;
+        carregarConversas();
+      } catch {
+        caixa.innerHTML = '<p class="loading">Erro ao carregar.</p>';
+      }
+    }
+
+    async function enviarResposta() {
+      if (!conversaAberta) return;
+
+      const campo = document.getElementById("conversa-texto");
+      const texto = campo.value.trim();
+      if (!texto) return;
+
+      campo.disabled = true;
+
+      try {
+        const resp = await fetch(`${API_URL}/api/conversas/${conversaAberta}/mensagem`, {
+          method: "POST",
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ texto })
+        });
+
+        const dados = await resp.json().catch(() => ({}));
+
+        if (!resp.ok) {
+          alert(
+            (dados.erro || "Erro ao enviar") +
+              (dados.detalhe ? `\n\n${dados.detalhe}` : "")
+          );
+          return;
+        }
+
+        campo.value = "";
+        await abrirConversa(conversaAberta);
+      } finally {
+        campo.disabled = false;
       }
     }
 

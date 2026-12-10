@@ -7,6 +7,8 @@ const ConversaSchema = new mongoose.Schema({
   dados: { type: Object, default: {} },
   // Quando a Marina responde manualmente, o bot fica quieto até este horário.
   pausadaAte: { type: Date, default: null },
+  // Mensagens da cliente ainda não abertas na caixa de entrada.
+  naoLidas: { type: Number, default: 0 },
   atualizadoEm: { type: Date, default: Date.now }
 });
 

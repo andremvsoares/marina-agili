@@ -6,6 +6,8 @@
 
 const VERSAO = process.env.WHATSAPP_API_VERSION || "v22.0";
 
+import { registrarSaida } from "./conversas.js";
+
 export function botConfigurado() {
   return Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID);
 }
@@ -116,20 +118,24 @@ function traduzirParaGupshup(payload) {
 
 // ---------- envios ----------
 
-export async function enviarTexto(para, texto) {
+export async function enviarTexto(para, texto, autor = "bot") {
   if (modoSimulado()) {
     registrar("texto", para, texto);
     return { ok: true, simulado: true };
   }
-  return chamar({
+
+  const resultado = await chamar({
     messaging_product: "whatsapp",
     to: para,
     type: "text",
     text: { body: texto, preview_url: false }
   });
+
+  if (resultado.ok) await registrarSaida({ telefone: para, texto, autor }).catch(() => {});
+  return resultado;
 }
 
-export async function enviarBotoes(para, corpo, botoes) {
+export async function enviarBotoes(para, corpo, botoes, autor = "bot") {
   // A API aceita no máximo 3 botões de resposta.
   const lista = botoes.slice(0, 3).map((b) => ({
     type: "reply",
@@ -141,15 +147,18 @@ export async function enviarBotoes(para, corpo, botoes) {
     return { ok: true, simulado: true };
   }
 
-  return chamar({
+  const resultado = await chamar({
     messaging_product: "whatsapp",
     to: para,
     type: "interactive",
     interactive: { type: "button", body: { text: corpo }, action: { buttons: lista } }
   });
+
+  if (resultado.ok) await registrarSaida({ telefone: para, texto: corpo, autor }).catch(() => {});
+  return resultado;
 }
 
-export async function enviarLista(para, corpo, tituloBotao, secoes) {
+export async function enviarLista(para, corpo, tituloBotao, secoes, autor = "bot") {
   if (modoSimulado()) {
     const linhas = secoes
       .flatMap((s) => s.rows.map((r) => "  [" + r.title + "] -> " + r.id))
@@ -158,7 +167,7 @@ export async function enviarLista(para, corpo, tituloBotao, secoes) {
     return { ok: true, simulado: true };
   }
 
-  return chamar({
+  const resultado = await chamar({
     messaging_product: "whatsapp",
     to: para,
     type: "interactive",
@@ -178,6 +187,9 @@ export async function enviarLista(para, corpo, tituloBotao, secoes) {
       }
     }
   });
+
+  if (resultado.ok) await registrarSaida({ telefone: para, texto: corpo, autor }).catch(() => {});
+  return resultado;
 }
 
 export async function marcarComoLido(messageId) {
